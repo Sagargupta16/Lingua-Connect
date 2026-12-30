@@ -36,6 +36,26 @@ describe("student and tutor accounts", () => {
       assert.equal(other.status, 403);
    });
 
+   it("shows a student record only to that student", async () => {
+      const a = await createStudent();
+      const b = await createStudent();
+      const tutor = await createTutor();
+      const path = `/student/view/${a.user._id}`;
+
+      const own = await api().get(path).set("Authorization", a.auth);
+      assert.equal(own.status, 200);
+      assert.equal(own.body.email, a.user.email);
+
+      for (const { auth } of [b, tutor]) {
+         const res = await api().get(path).set("Authorization", auth);
+         assert.equal(res.status, 403);
+         assert.equal(res.body.email, undefined);
+      }
+
+      const list = await api().get("/student/view").set("Authorization", b.auth);
+      assert.equal(list.status, 404);
+   });
+
    it("lets a tutor manage only their own slots", async () => {
       const t1 = await createTutor();
       const t2 = await createTutor();

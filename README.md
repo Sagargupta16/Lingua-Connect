@@ -149,12 +149,12 @@ Password hashes never leave the API: both user schemas strip `password` in their
 
 ### API surface
 
-All routes are mounted at the root (no `/api` prefix). Everything except `/auth/*` and `/stripe/webhook` needs `Authorization: Bearer <jwt>`. The full contract is in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1, 37 operations); `server/test/openapi.test.js` fails if a route exists in code but not in the spec, or the other way round.
+All routes are mounted at the root (no `/api` prefix). Everything except `/auth/*` and `/stripe/webhook` needs `Authorization: Bearer <jwt>`. The full contract is in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.1, 36 operations); `server/test/openapi.test.js` fails if a route exists in code but not in the spec, or the other way round.
 
 | Prefix         | Endpoints                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/auth`        | `POST /signup`, `/login`, `/verify-email`, `/verify-otp`, `/reset-password`                                                                 |
-| `/student`     | `GET /view`, `/view/:id`; `PUT /update/:id`; `DELETE /delete/:id`; `POST /create-checkout-session` (students only)                          |
+| `/student`     | `GET /view/:id` (own record only); `PUT /update/:id`; `DELETE /delete/:id`; `POST /create-checkout-session` (students only)                       |
 | `/tutor`       | `GET /view`, `/view/:id`; `PUT /update/:id`; `DELETE /delete/:id`; `POST /add-slot/:id`; `DELETE /delete-slot/:id/:slotId`                  |
 | `/class`       | `GET /view`, `/view/:id`; `POST /create` (tutors only); `PUT /update/:id`; `DELETE /delete/:id`                                             |
 | `/flashcard`   | student role only: `GET /view`, `/view/:id`; `POST /create`, `/create/:id`, `/get/:id`; `PUT /update/:id`; `DELETE /delete/:id`             |
@@ -162,7 +162,7 @@ All routes are mounted at the root (no `/api` prefix). Everything except `/auth/
 | `/stripe`      | `POST /webhook`, called by Stripe and authenticated by the `Stripe-Signature` header                                                        |
 | `/token-check` | `GET` returns `{ isAuthenticated: true }` for a valid token                                                                                 |
 
-Every write is owner-checked: a student or tutor edits only their own account and slots, a tutor edits only the classes and tests they own, and a student reads and edits only their own flashcards. Anything else returns 403.
+Every write is owner-checked: a student or tutor edits only their own account and slots, a student record is readable only by that student, a tutor edits only the classes and tests they own, and a student reads and edits only their own flashcards. Anything else returns 403.
 
 ---
 
