@@ -2,23 +2,15 @@ const Student = require("../models/Student");
 const logger = require("../utils/logger");
 const { pickScalars } = require("../utils/sanitize");
 
-exports.viewAllStudents = async (req, res) => {
-   try {
-      const students = await Student.find();
-      res.json(students);
-   } catch (error) {
-      logger.error(error);
-      res.status(500).json({ errors: ["Internal server error"] });
-   }
-};
-
 exports.viewSingleStudent = async (req, res) => {
    try {
-      const { id } = req.params,
-         student = await Student.findById(id)
-            .populate("classes")
-            .populate("tests")
-            .populate("flashcards");
+      const { id } = req.params;
+      if (!req.user._id.equals(id))
+         return res.status(403).json({ errors: ["Forbidden"] });
+      const student = await Student.findById(id)
+         .populate("classes")
+         .populate("tests")
+         .populate("flashcards");
       if (!student)
          return res.status(404).json({ errors: ["Student not found"] });
       res.json(student);

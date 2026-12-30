@@ -8,10 +8,7 @@ const studentController = require("../controllers/studentController");
 const paymentController = require("../controllers/paymentController");
 const limiter = require("../utils/limiter");
 
-// View all Students without rate limiting
-router.get("/view", authenticateUser, studentController.viewAllStudents);
-
-// View a single Student by ID with rate limiting
+// View your own Student record
 router.get("/view/:id", authenticateUser, studentController.viewSingleStudent);
 
 // Update a Student with rate limiting

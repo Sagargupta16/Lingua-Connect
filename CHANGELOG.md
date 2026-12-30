@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.3] - 2026-12-30
+
+- Security: `GET /student/view/:id` returns a record only to the student it belongs to and answers 403 to everyone else. Any signed-in user could read any student's name, email, classes and flashcards
+- Removed: `GET /student/view`, which listed every student's name and email to any signed-in user. The client never called it
+
 ## [1.5.2] - 2026-10-24
 
 - Security: `authenticateUser` looks the account up by `decoded.id.toString()`, so a JWT payload value cannot reach `findOne` as an operator object (Sonar S5147, 2 alerts that appeared once 1.5.1 made the middleware visible to the taint analysis)
