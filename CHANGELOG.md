@@ -2,7 +2,7 @@
 
 ## [1.5.4] - 2027-01-01
 
-- Security: an OTP allows 10 checks, then a new one has to be requested
+- Security: an OTP is 8 letters and digits instead of 6 digits, typed in any case, and allows 10 checks before a new one has to be requested
 - Security: `PUT /student/update/:id` and `PUT /tutor/update/:id` answer 400 for an email that belongs to another account
 - CI: actions are pinned to commit SHAs
 

@@ -82,7 +82,7 @@ const ForgetPassword = () => {
     } else if (counter === 1) {
       setMessage("Check your email for OTP");
       setButtonTitle("Verify OTP");
-      setInputType("number");
+      setInputType("text");
       setInputPlaceholder("Enter OTP");
       setInputValue(otp);
     } else {

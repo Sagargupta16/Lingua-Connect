@@ -14,9 +14,21 @@ const findAccount = async (email) =>
   (await Student.findOne({ email: email.toString() })) ||
   (await Tutor.findOne({ email: email.toString() }));
 
-// A six-digit code can be guessed, so each one allows a few checks only (the
-// normal flow uses two). The count is taken atomically before comparing, so
-// parallel requests cannot get past the cap.
+// The code is too long to guess, because a new one can be requested again and
+// again. The alphabet leaves out the look-alikes 0/O and 1/I/L.
+const OTP_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const OTP_LENGTH = 8;
+const makeOtp = () =>
+  Array.from(
+    { length: OTP_LENGTH },
+    () => OTP_ALPHABET[crypto.randomInt(OTP_ALPHABET.length)],
+  ).join("");
+const otpMatches = (stored, typed) =>
+  stored === String(typed).trim().toUpperCase();
+
+// Each code also allows a few checks only (the normal flow uses two). The count
+// is taken atomically before comparing, so parallel requests cannot get past
+// the cap.
 const OTP_MAX_ATTEMPTS = 10;
 const OTP_SPENT = "Too many attempts. Request a new OTP";
 const takeOtp = (email) =>
@@ -143,7 +155,7 @@ exports.postVerifyEmail = async (req, res) => {
     const { email } = req.body;
 
     // Generate a secure OTP
-    const otp = crypto.randomInt(100000, 999999);
+    const otp = makeOtp();
 
     // Rest of the code remains unchanged
     if (!email)
@@ -219,7 +231,7 @@ exports.postVerifyOTP = async (req, res) => {
         .json({ status: false, errors: ["OTP not generated"] });
     if (existingOtp.attempts > OTP_MAX_ATTEMPTS)
       return res.status(401).json({ status: false, errors: [OTP_SPENT] });
-    if (existingOtp.otp !== String(otp))
+    if (!otpMatches(existingOtp.otp, otp))
       return res.status(401).json({ status: false, errors: ["Incorrect OTP"] });
 
     // Check OTP expiry
@@ -263,7 +275,7 @@ exports.postResetPassword = async (req, res) => {
     if (existing.attempts > OTP_MAX_ATTEMPTS)
       return res.status(401).json({ status: false, errors: [OTP_SPENT] });
 
-    if (existing.otp !== String(otp))
+    if (!otpMatches(existing.otp, otp))
       return res.status(401).json({ status: false, errors: ["Incorrect OTP"] });
 
     if (

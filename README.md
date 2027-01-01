@@ -55,7 +55,7 @@ On a phone the filter column collapses behind a toggle, cards go full width and 
 | Feature                   | Description                                                                  |
 | ------------------------- | ---------------------------------------------------------------------------- |
 | **Sign up and sign in**   | Email + password accounts (bcrypt hashes, 7-day JWT), student or tutor role  |
-| **Password reset by OTP** | 6-digit code mailed via Nodemailer, valid for 10 minutes                     |
+| **Password reset by OTP** | 8-character code mailed via Nodemailer, valid for 10 minutes                 |
 | **Tutor search**          | Filter by 11 languages, years of experience and price (up to INR 5000)       |
 | **Slot booking**          | Book a tutor's open slot (45, 60 or 90 minutes) and pay with Stripe Checkout; the class is booked only after Stripe confirms the payment |
 | **Flashcards**            | Private decks grouped by language; tap a card to flip it                     |
