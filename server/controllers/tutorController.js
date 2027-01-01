@@ -5,6 +5,7 @@ const {
   scalarArray,
   objectArray,
 } = require("../utils/sanitize");
+const { emailTaken } = require("../utils/account");
 const { v4: uuidv4 } = require("uuid");
 
 exports.viewAllTutors = async (req, res) => {
@@ -54,7 +55,12 @@ exports.updateTutor = async (req, res) => {
     const { id } = req.params;
     if (!req.user._id.equals(id))
       return res.status(403).json({ errors: ["Forbidden"] });
-    const tutor = await Tutor.findByIdAndUpdate(id, tutorUpdates(req.body), {
+    const updates = tutorUpdates(req.body);
+    if (updates.email !== undefined && (await emailTaken(updates.email, id)))
+      return res
+        .status(400)
+        .json({ errors: ["User with the same email already exists"] });
+    const tutor = await Tutor.findByIdAndUpdate(id, updates, {
       returnDocument: "after",
     });
     if (!tutor) return res.status(404).json({ errors: ["Tutor not found"] });

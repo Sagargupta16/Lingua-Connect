@@ -14,6 +14,18 @@ const findAccount = async (email) =>
   (await Student.findOne({ email: email.toString() })) ||
   (await Tutor.findOne({ email: email.toString() }));
 
+// A six-digit code can be guessed, so each one allows a few checks only (the
+// normal flow uses two). The count is taken atomically before comparing, so
+// parallel requests cannot get past the cap.
+const OTP_MAX_ATTEMPTS = 10;
+const OTP_SPENT = "Too many attempts. Request a new OTP";
+const takeOtp = (email) =>
+  Otp.findOneAndUpdate(
+    { email: email.toString() },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" },
+  );
+
 exports.postSignup = async (req, res) => {
   try {
     const user = req.body;
@@ -200,11 +212,13 @@ exports.postVerifyOTP = async (req, res) => {
         .status(401)
         .json({ status: false, errors: ["User Not Found"] });
 
-    const existingOtp = await Otp.findOne({ email: email.toString() });
+    const existingOtp = await takeOtp(email);
     if (!existingOtp)
       return res
         .status(401)
         .json({ status: false, errors: ["OTP not generated"] });
+    if (existingOtp.attempts > OTP_MAX_ATTEMPTS)
+      return res.status(401).json({ status: false, errors: [OTP_SPENT] });
     if (existingOtp.otp !== String(otp))
       return res.status(401).json({ status: false, errors: ["Incorrect OTP"] });
 
@@ -241,11 +255,13 @@ exports.postResetPassword = async (req, res) => {
         .status(401)
         .json({ status: false, errors: ["User Not Found"] });
 
-    const existing = await Otp.findOne({ email: email.toString() });
+    const existing = await takeOtp(email);
     if (!existing)
       return res
         .status(401)
         .json({ status: false, errors: ["OTP not generated"] });
+    if (existing.attempts > OTP_MAX_ATTEMPTS)
+      return res.status(401).json({ status: false, errors: [OTP_SPENT] });
 
     if (existing.otp !== String(otp))
       return res.status(401).json({ status: false, errors: ["Incorrect OTP"] });

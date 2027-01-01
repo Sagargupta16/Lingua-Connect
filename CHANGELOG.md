@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.4] - 2027-01-01
+
+- Security: an OTP allows 10 checks, then a new one has to be requested
+- Security: `PUT /student/update/:id` and `PUT /tutor/update/:id` answer 400 for an email that belongs to another account
+- CI: actions are pinned to commit SHAs
+
 ## [1.5.3] - 2026-12-30
 
 - Security: `GET /student/view/:id` returns a record only to the student it belongs to and answers 403 to everyone else. Any signed-in user could read any student's name, email, classes and flashcards

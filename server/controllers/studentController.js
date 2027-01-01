@@ -1,6 +1,7 @@
 const Student = require("../models/Student");
 const logger = require("../utils/logger");
 const { pickScalars } = require("../utils/sanitize");
+const { emailTaken } = require("../utils/account");
 
 exports.viewSingleStudent = async (req, res) => {
    try {
@@ -30,6 +31,10 @@ exports.updateStudent = async (req, res) => {
       if (!req.user._id.equals(id))
          return res.status(403).json({ errors: ["Forbidden"] });
       const updates = pickScalars(req.body, STUDENT_UPDATABLE_FIELDS);
+      if (updates.email !== undefined && (await emailTaken(updates.email, id)))
+         return res
+            .status(400)
+            .json({ errors: ["User with the same email already exists"] });
       const student = await Student.findByIdAndUpdate(id, updates, {
          returnDocument: "after",
       });
