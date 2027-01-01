@@ -35,7 +35,8 @@ const takeOtp = (email) =>
   Otp.findOneAndUpdate(
     { email: email.toString() },
     { $inc: { attempts: 1 } },
-    { returnDocument: "after" },
+    // Parallel requests for a code can leave two rows; the newest one counts
+    { returnDocument: "after", sort: { createdAt: -1, _id: -1 } },
   );
 
 exports.postSignup = async (req, res) => {
@@ -169,8 +170,7 @@ exports.postVerifyEmail = async (req, res) => {
         .status(401)
         .json({ status: false, errors: ["User Not Found"] });
 
-    const existingOtp = await Otp.findOne({ email: email.toString() });
-    if (existingOtp) await Otp.findByIdAndDelete(existingOtp._id);
+    await Otp.deleteMany({ email: email.toString() });
 
     await new Otp({ email, otp }).save();
 
@@ -304,7 +304,7 @@ exports.postResetPassword = async (req, res) => {
     user.password = hashedPassword;
     await user.save();
 
-    await Otp.findByIdAndDelete(existing._id);
+    await Otp.deleteMany({ email: email.toString() });
 
     logger.info(`Password reset for ${forLog(email)}`);
 
