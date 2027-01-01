@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
    title: Lingua Connect API
-   version: 1.5.3
+   version: 1.5.4
    description: >-
       REST API behind the Lingua Connect tutor marketplace. Routes are mounted
       at the root (no /api prefix). Everything except /auth/* and
@@ -75,7 +75,7 @@ paths:
    /auth/verify-email:
       post:
          tags: [auth]
-         summary: Mail a 6-digit OTP to an existing account
+         summary: Mail an 8-character OTP to an existing account
          security: []
          requestBody:
             required: true
@@ -92,7 +92,7 @@ paths:
    /auth/verify-otp:
       post:
          tags: [auth]
-         summary: Check an OTP (valid for 10 minutes)
+         summary: Check an OTP, ignoring case (valid for 10 minutes and 10 checks)
          security: []
          requestBody:
             required: true
@@ -145,7 +145,7 @@ paths:
    /student/update/{id}:
       put:
          tags: [student]
-         summary: Update your own name or email
+         summary: Update your own name or email (400 if the email belongs to another account)
          parameters: [{ $ref: "#/components/parameters/id" }]
          requestBody:
             content:
@@ -161,6 +161,7 @@ paths:
                content:
                   application/json:
                      schema: { $ref: "#/components/schemas/Student" }
+            "400": { $ref: "#/components/responses/Error" }
             "403": { $ref: "#/components/responses/Forbidden" }
    /student/delete/{id}:
       delete:
@@ -266,6 +267,7 @@ paths:
                content:
                   application/json:
                      schema: { $ref: "#/components/schemas/Tutor" }
+            "400": { $ref: "#/components/responses/Error" }
             "403": { $ref: "#/components/responses/Forbidden" }
    /tutor/delete/{id}:
       delete:

@@ -14,6 +14,31 @@ const findAccount = async (email) =>
   (await Student.findOne({ email: email.toString() })) ||
   (await Tutor.findOne({ email: email.toString() }));
 
+// The code is too long to guess, because a new one can be requested again and
+// again. The alphabet leaves out the look-alikes 0/O and 1/I/L.
+const OTP_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const OTP_LENGTH = 8;
+const makeOtp = () =>
+  Array.from(
+    { length: OTP_LENGTH },
+    () => OTP_ALPHABET[crypto.randomInt(OTP_ALPHABET.length)],
+  ).join("");
+const otpMatches = (stored, typed) =>
+  stored === String(typed).trim().toUpperCase();
+
+// Each code also allows a few checks only (the normal flow uses two). The count
+// is taken atomically before comparing, so parallel requests cannot get past
+// the cap.
+const OTP_MAX_ATTEMPTS = 10;
+const OTP_SPENT = "Too many attempts. Request a new OTP";
+const takeOtp = (email) =>
+  Otp.findOneAndUpdate(
+    { email: email.toString() },
+    { $inc: { attempts: 1 } },
+    // Parallel requests for a code can leave two rows; the newest one counts
+    { returnDocument: "after", sort: { createdAt: -1, _id: -1 } },
+  );
+
 exports.postSignup = async (req, res) => {
   try {
     const user = req.body;
@@ -131,7 +156,7 @@ exports.postVerifyEmail = async (req, res) => {
     const { email } = req.body;
 
     // Generate a secure OTP
-    const otp = crypto.randomInt(100000, 999999);
+    const otp = makeOtp();
 
     // Rest of the code remains unchanged
     if (!email)
@@ -145,8 +170,7 @@ exports.postVerifyEmail = async (req, res) => {
         .status(401)
         .json({ status: false, errors: ["User Not Found"] });
 
-    const existingOtp = await Otp.findOne({ email: email.toString() });
-    if (existingOtp) await Otp.findByIdAndDelete(existingOtp._id);
+    await Otp.deleteMany({ email: email.toString() });
 
     await new Otp({ email, otp }).save();
 
@@ -200,12 +224,14 @@ exports.postVerifyOTP = async (req, res) => {
         .status(401)
         .json({ status: false, errors: ["User Not Found"] });
 
-    const existingOtp = await Otp.findOne({ email: email.toString() });
+    const existingOtp = await takeOtp(email);
     if (!existingOtp)
       return res
         .status(401)
         .json({ status: false, errors: ["OTP not generated"] });
-    if (existingOtp.otp !== String(otp))
+    if (existingOtp.attempts > OTP_MAX_ATTEMPTS)
+      return res.status(401).json({ status: false, errors: [OTP_SPENT] });
+    if (!otpMatches(existingOtp.otp, otp))
       return res.status(401).json({ status: false, errors: ["Incorrect OTP"] });
 
     // Check OTP expiry
@@ -241,13 +267,15 @@ exports.postResetPassword = async (req, res) => {
         .status(401)
         .json({ status: false, errors: ["User Not Found"] });
 
-    const existing = await Otp.findOne({ email: email.toString() });
+    const existing = await takeOtp(email);
     if (!existing)
       return res
         .status(401)
         .json({ status: false, errors: ["OTP not generated"] });
+    if (existing.attempts > OTP_MAX_ATTEMPTS)
+      return res.status(401).json({ status: false, errors: [OTP_SPENT] });
 
-    if (existing.otp !== String(otp))
+    if (!otpMatches(existing.otp, otp))
       return res.status(401).json({ status: false, errors: ["Incorrect OTP"] });
 
     if (
@@ -276,7 +304,7 @@ exports.postResetPassword = async (req, res) => {
     user.password = hashedPassword;
     await user.save();
 
-    await Otp.findByIdAndDelete(existing._id);
+    await Otp.deleteMany({ email: email.toString() });
 
     logger.info(`Password reset for ${forLog(email)}`);
 
